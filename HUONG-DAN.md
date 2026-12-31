@@ -179,7 +179,8 @@ App **chỉ báo "Đã lưu"** khi Google Sheets xác nhận thành công. Thấ
   - **Shopee**: các gian Shopee, mỗi gian 1 cột lãi, theo bảng phí Shopee: Lãi = Giá bán − Giá vốn − Phí hạ tầng − Giá bán × tổng 8 khoản %. Gian × ngành chưa lưu bộ phí Shopee thì hiện **chưa có phí** (không tính lãi), giống TikTok — vào Bảng phí → Shopee để lưu.
 - Thả file Excel sản phẩm (cột: Tên sản phẩm | Phân loại | Ngành hàng | Giá vốn | Giá bán) hoặc **➕ Thêm dòng**. Bấm **📄 File mẫu** để lấy mẫu.
 - Lãi tính theo **bộ phí đang áp dụng hiện tại**, cho từng gian (bấm tên gian để ẩn / hiện).
-- **🎯 Giá cần đạt** (mỗi sàn thiết lập riêng, nhớ trên máy): tích ô → nhập **lãi mong muốn** (% giá bán hoặc đ / đơn), chọn cách làm tròn (lên 1.000 / đuôi 9.000 / không); TikTok chọn thêm kịch bản QC (Có QC / Không QC / **Cả 2** = lấy kịch bản phí cao hơn, an toàn). Mỗi gian có thêm cột **giá bán tối thiểu** để đạt mức lãi đó: giá đang thấp hơn thì báo **thiếu bao nhiêu**, đủ thì hiện ✓. Ô tổng kết đếm số dòng dưới giá cần đạt; Xuất Excel có thêm cột này. Dòng chưa có giá bán vẫn tính được giá cần đạt (chỉ cần giá vốn).
+- **Biên lợi nhuận phải đạt** (chỉ chế độ **TikTok**, khối bên phải, dính khi cuộn; điện thoại thì nằm dưới khối đầu; nút **›** để thu gọn): bảng 3 cột **Giá bán | % phải đạt (không QC) | % phải đạt (có QC)**, mặc định 4 mức (dưới 50.000: 22,5% · 50.000 – dưới 150.000: 20,5% · 150.000 – dưới 300.000: 16,5% · từ 300.000: 15,5%). Chỉ nhập **mốc trên** của mỗi mức, mốc dưới tự nối với mức trước (giá đúng bằng mốc thuộc mức sau). **+ Thêm mức**, **×** xóa mức, **Đặt lại mặc định**, **💾 Lưu**. Chỉ để tham chiếu — **không** ảnh hưởng bảng phí hay cách tính lãi. Lưu dùng chung cả shop (sheet `BIEN_LOI_NHUAN`): admin và tài khoản tiktok sửa được, ctv chỉ xem; phần đang sửa dở giữ tạm trên máy.
+- **🎯 Giá cần đạt** (mỗi sàn thiết lập riêng, nhớ trên máy): tích ô → TikTok chọn **Lãi mong muốn: Theo bảng biên lợi nhuận** (mặc định — ô mỗi gian hiện 2 dòng giá tối thiểu **Có QC / Không QC**, chỉ con số; Giá = (Vốn + phí cố định) ÷ (1 − tổng % phí − % biên của mức giá), dò từng mức; không đạt được thì "—") hoặc **Tự nhập**: nhập **lãi mong muốn** (% giá bán hoặc đ / đơn), chọn cách làm tròn (lên 1.000 / đuôi 9.000 / không); TikTok chọn thêm kịch bản QC (Có QC / Không QC / **Cả 2** = lấy kịch bản phí cao hơn, an toàn). Mỗi gian có thêm cột **giá bán tối thiểu** để đạt mức lãi đó: giá đang thấp hơn thì báo **thiếu bao nhiêu**, đủ thì hiện ✓. Ô tổng kết đếm số dòng dưới giá cần đạt; Xuất Excel có thêm cột này. Dòng chưa có giá bán vẫn tính được giá cần đạt (chỉ cần giá vốn).
 - **Chỉ dòng lỗ**: lọc nhanh. Bấm tiêu đề cột lãi (**Có QC / Không QC**, hoặc **Lãi** với Shopee) của một gian để sắp xếp theo lãi.
 - **Bảng tính của bạn** (mọi tài khoản, chỉ mình thấy):
   - Đăng nhập / đổi sàn → **tự mở bảng bạn dùng gần nhất** của sàn đó (máy mới thì mở bảng sửa gần nhất). Chưa có bảng nào thì tự tạo **"Bảng của <tên> – <Sàn>"** trống.
@@ -243,6 +244,8 @@ Chỉ làm khi được báo **"Code.gs có thay đổi"**. **KHÔNG tạo tri�
 7. Kiểm tra: mở app → ⚙️ Cài đặt → **Kiểm tra kết nối** → xem số phiên bản.
 
 > ❌ Nếu lỡ bấm "Tùy chọn triển khai mới" thì sẽ ra **URL mới**; các máy phải nhập lại URL. Bản cũ vẫn chạy code cũ.
+
+> Bản **2.6.0**: thêm sheet `BIEN_LOI_NHUAN` (Biên lợi nhuận phải đạt — TikTok). Không cần chạy hàm nào (sheet tự tạo khi lưu lần đầu).
 
 > Bản **2.5.0**: thêm vai trò `ctv` (tạo ở tab 👥 Tài khoản). Không cần chạy hàm nào.
 

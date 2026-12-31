@@ -18,7 +18,7 @@
  *   (TikTok) và LICH_SU_BANG_PHI_SHOPEE (Shopee).
  */
 
-var PHIEN_BAN = '2.5.0';
+var PHIEN_BAN = '2.6.0';
 
 // Cấu trúc các sheet. khoa = các cột tạo nên khóa duy nhất. so = cột kiểu số.
 var CAU_TRUC = {
@@ -82,6 +82,12 @@ var CAU_TRUC = {
     khoa: ['bang_tinh_id', 'stt'], so: ['stt', 'gia_von', 'gia_ban'],
     con: 'bang_tinh_id',
   },
+  // 2.6.0: Biên lợi nhuận phải đạt (TikTok) — chỉ để tham chiếu, dùng chung cả shop. Mỗi dòng 1 mức giá;
+  // mốc dưới của mức = mốc 'den' của mức trước; mức cuối den trống (= trở lên).
+  BIEN_LOI_NHUAN: {
+    cot: ['thu_tu', 'den', 'khong_qc', 'co_qc', 'cap_nhat_luc'],
+    khoa: ['thu_tu'], so: ['thu_tu', 'den', 'khong_qc', 'co_qc'],
+  },
   LICH_SU: {
     cot: ['thoi_gian', 'hanh_dong', 'sheet', 'khoa', 'du_lieu_cu', 'du_lieu_moi', 'nguoi_dung'],
     khoa: [], so: [],
@@ -102,9 +108,9 @@ var CAU_TRUC = {
 };
 
 // Sheet được phép upsert / xóa trực tiếp
-var SHEET_GHI = ['DANH_MUC', 'BANG_PHI', 'BANG_PHI_SHOPEE', 'GIA_VON', 'NOI_SKU', 'CAMPAIGN'];
+var SHEET_GHI = ['DANH_MUC', 'BANG_PHI', 'BANG_PHI_SHOPEE', 'GIA_VON', 'NOI_SKU', 'CAMPAIGN', 'BIEN_LOI_NHUAN'];
 // Sheet trả về trong docTatCa
-var SHEET_DOC = ['DANH_MUC', 'BANG_PHI', 'BANG_PHI_SHOPEE', 'GIA_VON', 'NOI_SKU', 'CAMPAIGN', 'BANG_TINH'];
+var SHEET_DOC = ['DANH_MUC', 'BANG_PHI', 'BANG_PHI_SHOPEE', 'GIA_VON', 'NOI_SKU', 'CAMPAIGN', 'BANG_TINH', 'BIEN_LOI_NHUAN'];
 
 var SAI_TOI_DA = 5;          // đăng nhập sai quá số lần này (theo tên đăng nhập) ...
 var KHOA_GIAY = 10 * 60;     // ... thì khóa 10 phút
@@ -116,16 +122,16 @@ var VAI_TRO = ['admin', 'shopee', 'tiktok', 'ctv'];
 var QUYEN_DOC = {
   admin: { sheet: SHEET_DOC, danhMuc: null },
   shopee: { sheet: ['DANH_MUC', 'BANG_PHI_SHOPEE', 'BANG_TINH'], danhMuc: ['GIAN_SHOPEE', 'NGANH_SHOPEE'] },
-  tiktok: { sheet: ['DANH_MUC', 'BANG_PHI', 'GIA_VON', 'NOI_SKU', 'CAMPAIGN', 'BANG_TINH'], danhMuc: ['GIAN', 'NGANH'] },
+  tiktok: { sheet: ['DANH_MUC', 'BANG_PHI', 'GIA_VON', 'NOI_SKU', 'CAMPAIGN', 'BANG_TINH', 'BIEN_LOI_NHUAN'], danhMuc: ['GIAN', 'NGANH'] },
   // CTV: chỉ bảng phí 2 sàn + danh sách gian / ngành (để tính lãi). Không ghi được gì ngoài bảng tính của mình.
-  ctv: { sheet: ['DANH_MUC', 'BANG_PHI', 'BANG_PHI_SHOPEE'], danhMuc: ['GIAN', 'NGANH', 'GIAN_SHOPEE', 'NGANH_SHOPEE'] },
+  ctv: { sheet: ['DANH_MUC', 'BANG_PHI', 'BANG_PHI_SHOPEE', 'BIEN_LOI_NHUAN'], danhMuc: ['GIAN', 'NGANH', 'GIAN_SHOPEE', 'NGANH_SHOPEE'] },
 };
 
 // Dữ liệu vai trò không phải admin được GHI (upsert / xoa): bảng phí + loại danh mục của đúng nền tảng.
 // Mọi lệnh ghi khác (bảng tính, campaign, giá vốn, tài khoản…) chỉ admin.
 var QUYEN_GHI = {
   shopee: { sheet: ['BANG_PHI_SHOPEE'], danhMuc: ['GIAN_SHOPEE', 'NGANH_SHOPEE'] }, // 2.4.0: thêm / bớt ngành Shopee
-  tiktok: { sheet: ['BANG_PHI'], danhMuc: ['GIAN', 'NGANH'] },
+  tiktok: { sheet: ['BANG_PHI', 'BIEN_LOI_NHUAN'], danhMuc: ['GIAN', 'NGANH'] }, // 2.6.0: + biên lợi nhuận TikTok
 };
 
 // Bảng tính của từng người: sheet theo sàn + vai trò (ngoài admin) được dùng sàn đó

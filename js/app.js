@@ -73,6 +73,11 @@ function apDungPhien(phien) {
 }
 
 function khoiDong() {
+  // Chiều cao thanh trên cùng (đổi theo theme / cỡ màn hình) → các khối dính khi cuộn đặt ngay bên dưới
+  const dau = document.querySelector('.dau-trang');
+  if (dau && 'ResizeObserver' in window) {
+    new ResizeObserver(() => document.documentElement.style.setProperty('--cao-dau-trang', `${dau.offsetHeight}px`)).observe(dau);
+  }
   apDungTheme(layTheme()); // <head> đã áp sớm; gọi lại cho chắc (vd trang mở từ bộ nhớ đệm)
   ganNutTheme(document.getElementById('nut-theme'));
   document.getElementById('logo-meo').append(linhVat('nho'));

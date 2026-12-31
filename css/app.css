@@ -688,3 +688,44 @@ button.nhan-trang-thai-luu:disabled { opacity: 1; }
 .ghi-chu-phi { margin: 10px 12px 4px; }
 /* Nút hành động trong thông báo nổi (vd "↩ Hoàn tác") */
 .thong-bao-nut { border: 0; background: transparent; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; color: inherit; padding: 0 4px; white-space: nowrap; }
+
+/* ---------- Biên lợi nhuận phải đạt (chỉ tab Tính lợi nhuận — TikTok) ---------- */
+.bo-cuc-bien {
+  display: grid; gap: 18px; align-items: start;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-areas: "dau bien" "than bien";
+}
+.bo-cuc-bien > .vung-dau { grid-area: dau; min-width: 0; display: flex; flex-direction: column; }
+.bo-cuc-bien > .vung-than { grid-area: than; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+.khoi-bien {
+  grid-area: bien; position: sticky; top: calc(var(--cao-dau-trang, 64px) + 12px);
+  max-height: calc(100vh - var(--cao-dau-trang, 64px) - 24px); overflow: auto; gap: 10px;
+}
+.khoi-bien-dau { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.khoi-bien-dau h3 { margin: 0; font-size: 16px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.khoi-bien-dau .nhan-nho { margin-left: 2px; }
+.khoi-bien-dau p { margin-top: 2px; font-size: 12px; }
+.khoi-bien .bang-bien { width: 100%; table-layout: fixed; font-size: 12.5px; }
+.khoi-bien .bang-bien col.cot-gia-bien { width: auto; }
+.khoi-bien .bang-bien col.cot-pt-bien { width: 66px; }
+.khoi-bien .bang-bien col.cot-xoa-bien { width: 26px; }
+.khoi-bien .bang-bien thead th { font-size: 10.5px; white-space: normal; line-height: 1.2; text-transform: uppercase; padding: 6px 4px; position: static; }
+.khoi-bien .bang-bien td { padding: 5px 4px; }
+.gia-bien { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
+.khoi-bien .o-bien { width: 100%; min-width: 0; padding: 4px 6px; text-align: right; font-size: 12.5px; }
+.khoi-bien .o-bien-moc { width: 84px; }
+.khoi-bien .bang-bien .nut-icon { padding: 0; width: 22px; height: 22px; }
+.khoi-bien-chan { justify-content: space-between; }
+/* Thu gọn thành 1 dải mỏng bên phải */
+.bo-cuc-bien:has(> .khoi-bien.thu-gon) { grid-template-columns: minmax(0, 1fr) 46px; }
+.khoi-bien.thu-gon { padding: 8px 4px; align-items: center; overflow: hidden; }
+.khoi-bien .chu-doc { writing-mode: vertical-rl; font-weight: 700; font-size: 13px; color: var(--chu-phu); white-space: nowrap; }
+/* Ô Giá cần đạt theo bảng biên: 2 dòng Có QC / Không QC, chỉ con số */
+.o-gcd-bien .dong-gcd { white-space: nowrap; line-height: 1.35; }
+.o-gcd-bien small { color: var(--chu-nhat); font-size: 10.5px; }
+@media (max-width: 1100px) {
+  .bo-cuc-bien, .bo-cuc-bien:has(> .khoi-bien.thu-gon) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "dau" "bien" "than"; }
+  .khoi-bien { position: static; max-height: none; }
+  .khoi-bien.thu-gon { flex-direction: row; justify-content: flex-start; padding: 8px 14px; }
+  .khoi-bien .chu-doc { writing-mode: horizontal-tb; }
+}

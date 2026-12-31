@@ -292,7 +292,7 @@ test('Campaign: thả prefill + file sản phẩm → tính → gán tay → xu�
   assert.deepEqual(JSON.parse(JSON.stringify(s['!merges'])), [{ s: { r: 0, c: 0 }, e: { r: 0, c: 9 } }]);
   // danh sách campaign có campaign vừa lưu
   await p.click('text=‹ Danh sách campaign');
-  assert.match(await p.textContent('.bang'), /Thử nghiệm/);
+  assert.match(await p.textContent('#tab-campaign .bang'), /Thử nghiệm/);
   assert.deepEqual(loi, []);
   await p.close();
 });
@@ -1001,12 +1001,13 @@ test('Giá cần đạt: mỗi sàn có ô nhập riêng; cột giá cần đạ
   await p.waitForSelector('.bang-ln tbody tr');
   await p.click('[data-nen-tang="tiktok"]');
   assert.equal(await p.locator('.th-gia-can-dat').count(), 0, 'mặc định tắt');
-  // TikTok: bật, 15% giá bán, cả 2 kịch bản, lên 1.000 (mặc định)
+  // TikTok: bật, chọn "Tự nhập" (mặc định giờ là theo bảng biên), 15% giá bán, cả 2 kịch bản, lên 1.000
   await p.check('[aria-label="Hiện giá cần đạt (TikTok)"]');
+  await p.selectOption('[aria-label="Nguồn lãi mong muốn (TikTok)"]', 'tu-nhap');
   const giansTT = await p.$$eval('.bang-ln .th-gian', (ds) => ds.map((d) => d.textContent));
   assert.equal(await p.locator('.th-gia-can-dat').count(), giansTT.length, 'mỗi gian 1 cột giá cần đạt');
   const du = await docGas();
-  const mt = { ...MUC_TIEU_MAC_DINH, bat: true };
+  const mt = { ...MUC_TIEU_MAC_DINH, bat: true, nguon: 'tu-nhap' };
   const o = await p.$$eval('.bang-ln tbody tr', (ts) => ts.map((t) => [...t.querySelectorAll('.o-gcd')].map((c) => c.textContent)));
   giansTT.forEach((g, j) => {
     const r = giaCanDatTikTok({ nganh: 'Tranh', gia_von: 20000, gia_ban: 30000 }, g, du.BANG_PHI, thangHienTai(), mt);
@@ -1410,4 +1411,85 @@ test('CTV: chỉ tab Tính lợi nhuận + Bảng phí (chỉ xem, không lịch
   assert.equal(await p.locator('#tab-bang-phi .lich-su-phi, #tab-bang-phi summary:has-text("Lịch sử")').count(), 0);
   assert.deepEqual(loi, []);
   await p.close();
+});
+
+test('Biên lợi nhuận phải đạt (chỉ TikTok): sửa mốc tự nối, kiểm tra mốc, thêm / xóa mức, Lưu lên Sheets; Giá cần đạt 2 dòng theo bảng; không ✓/thiếu', { skip: boQua }, async () => {
+  const { giaToiThieuTheoBien, BIEN_MAC_DINH } = await import('../js/core/bien-loi-nhuan.js');
+  const { p, loi } = await moTrangTK('bien-ad', 'admin');
+  await p.click('[data-nen-tang="shopee"]');
+  await p.waitForSelector('[data-nen-tang="shopee"][aria-selected="true"]');
+  assert.equal(await p.locator('.khoi-bien').count(), 0, 'Shopee không có khối biên');
+  await p.click('[data-nen-tang="tiktok"]');
+  await p.waitForSelector('.khoi-bien h3 >> text=Biên lợi nhuận phải đạt');
+  assert.match(await p.textContent('.khoi-bien'), /Chỉ để tham chiếu, không ảnh hưởng bảng phí/);
+  const giaBan = () => p.$$eval('.khoi-bien .o-gia-bien', (ds) => ds.map((d) => d.textContent.replace(/\s+/g, ' ').trim()));
+  assert.deepEqual(await giaBan(), ['Dưới', '50.000 – dưới', '150.000 – dưới', 'Từ 300.000 trở lên']);
+  assert.equal(await p.inputValue('[aria-label="Mốc giá trên mức 1"]'), '50.000');
+  // sửa mốc mức 2 → mốc dưới của mức 3 tự đổi theo
+  await p.fill('[aria-label="Mốc giá trên mức 2"]', '100000');
+  await p.press('[aria-label="Mốc giá trên mức 2"]', 'Tab');
+  await p.waitForSelector('.khoi-bien .o-gia-bien >> text=100.000 – dưới');
+  assert.match(await p.textContent('.khoi-bien h3'), /chưa lưu/);
+  // mốc nhỏ hơn mốc trước → báo lỗi, chưa cho Lưu
+  await p.fill('[aria-label="Mốc giá trên mức 3"]', '90000');
+  await p.press('[aria-label="Mốc giá trên mức 3"]', 'Tab');
+  await p.waitForSelector('.khoi-bien .canh-bao-do >> text=Mức 3: Mốc phải lớn hơn mốc của mức trước');
+  assert.equal(await p.isEnabled('.nut-luu-bien'), false);
+  await p.fill('[aria-label="Mốc giá trên mức 3"]', '300000');
+  await p.press('[aria-label="Mốc giá trên mức 3"]', 'Tab');
+  await p.waitForSelector('.khoi-bien .canh-bao-do', { state: 'detached' });
+  // thêm mức → 5 mức, mức cuối "trở lên"; xóa mức vừa thêm → lại 4 mức
+  await p.click('.khoi-bien >> text=+ Thêm mức');
+  assert.equal((await giaBan()).length, 5);
+  assert.equal((await giaBan()).at(-1), 'Từ 600.000 trở lên');
+  await p.click('[aria-label="Xóa mức 5"]');
+  assert.deepEqual(await giaBan(), ['Dưới', '50.000 – dưới', '100.000 – dưới', 'Từ 300.000 trở lên']);
+  // sửa % có QC mức 1, Lưu → sheet BIEN_LOI_NHUAN
+  await p.fill('[aria-label="% phải đạt có QC mức 1"]', '25');
+  await p.press('[aria-label="% phải đạt có QC mức 1"]', 'Tab');
+  await p.click('.nut-luu-bien');
+  await p.waitForSelector('.khoi-bien h3 >> text=✓ Đã lưu');
+  const bien = (await docGas()).BIEN_LOI_NHUAN.sort((a, b) => a.thu_tu - b.thu_tu);
+  assert.deepEqual(bien.map((b) => [b.thu_tu, b.den, b.khong_qc, b.co_qc]),
+    [[1, 50000, 22.5, 25], [2, 100000, 20.5, 20.5], [3, 300000, 16.5, 16.5], [4, null, 15.5, 15.5]]);
+  // Giá cần đạt (theo bảng biên, Cả 2): 2 dòng Có QC / Không QC, chỉ con số
+  await p.click('#tab-loi-nhuan >> text=➕ Thêm dòng');
+  await p.fill('[aria-label="Giá vốn dòng 1"]', '20000');
+  await p.press('[aria-label="Giá vốn dòng 1"]', 'Tab');
+  await p.fill('[aria-label="Giá bán dòng 1"]', '30000');
+  await p.press('[aria-label="Giá bán dòng 1"]', 'Tab');
+  await p.check('[aria-label="Hiện giá cần đạt (TikTok)"]');
+  assert.equal(await p.inputValue('[aria-label="Nguồn lãi mong muốn (TikTok)"]'), 'bang-bien');
+  const o = p.locator('.bang-ln tbody tr:first-child td.o-gcd').first();
+  const dong = await o.locator('.dong-gcd').allTextContents();
+  assert.equal(dong.length, 2);
+  const phi = (await docGas()).BANG_PHI.filter((x) => x.gian === 'Nhà Sách' && x.nganh === 'Tranh').sort((a, b) => b.thang.localeCompare(a.thang))[0];
+  const ds = bien.map((b) => ({ den: b.den, khong_qc: b.khong_qc, co_qc: b.co_qc }));
+  const tron = (x) => (Math.ceil(x / 1000) * 1000).toLocaleString('vi-VN');
+  assert.match(dong[0], new RegExp(`Có QC\\s*${tron(giaToiThieuTheoBien(20000, phi, ds, 'qc')).replace('.', '\\.')}`));
+  assert.match(dong[1], new RegExp(`Không QC\\s*${tron(giaToiThieuTheoBien(20000, phi, ds, 'khongqc')).replace('.', '\\.')}`));
+  assert.doesNotMatch(await o.textContent(), /đạt|thiếu/);
+  assert.doesNotMatch(await p.textContent('.luoi-tong-ket'), /giá cần đạt/);
+  assert.ok(BIEN_MAC_DINH.length === 4);
+  // Đặt lại mặc định → bản đang sửa (chưa lưu) về 4 mức mặc định
+  await p.click('.khoi-bien >> text=Đặt lại mặc định');
+  await p.click('dialog.hop-thoai-nho button:text-is("Đặt lại")');
+  await p.waitForSelector('.khoi-bien .o-gia-bien >> text=150.000 – dưới');
+  assert.match(await p.textContent('.khoi-bien h3'), /chưa lưu/);
+  // thu gọn / mở lại
+  await p.click('.khoi-bien .nut-thu-gon');
+  await p.waitForSelector('.khoi-bien.thu-gon');
+  await p.click('.khoi-bien .nut-thu-gon');
+  await p.waitForSelector('.khoi-bien:not(.thu-gon) .bang-bien');
+  assert.deepEqual(loi, []);
+  await p.close();
+  // CTV: thấy bảng đã lưu, chỉ xem
+  const c = (await moTrangTK('bien-ctv', 'ctv')).p;
+  await c.click('[data-nen-tang="tiktok"]');
+  await c.waitForSelector('.khoi-bien .bang-bien');
+  assert.equal(await c.inputValue('[aria-label="% phải đạt có QC mức 1"]'), '25');
+  assert.equal(await c.isDisabled('[aria-label="% phải đạt có QC mức 1"]'), true);
+  assert.equal(await c.locator('.khoi-bien >> text=+ Thêm mức').count(), 0);
+  assert.match(await c.textContent('.khoi-bien'), /Chỉ xem/);
+  await c.close();
 });

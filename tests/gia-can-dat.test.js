@@ -56,7 +56,9 @@ test('thiết lập đọc từ máy: giá trị lạ → mặc định; kiểm 
   assert.deepEqual(chuanMucTieu(null), MUC_TIEU_MAC_DINH);
   assert.deepEqual(chuanMucTieu({ bat: 'co', giaTri: 'abc', donVi: 'x', kichBan: 'y', lamTron: 'z' }), MUC_TIEU_MAC_DINH);
   assert.deepEqual(chuanMucTieu({ bat: true, giaTri: 20000, donVi: 'dong', kichBan: 'qc', lamTron: 'khong' }),
-    { bat: true, giaTri: 20000, donVi: 'dong', kichBan: 'qc', lamTron: 'khong' });
+    { bat: true, giaTri: 20000, donVi: 'dong', kichBan: 'qc', lamTron: 'khong', nguon: 'bang-bien' });
+  assert.equal(chuanMucTieu({ nguon: 'tu-nhap' }).nguon, 'tu-nhap');
+  assert.equal(chuanMucTieu({ nguon: 'la' }).nguon, 'bang-bien', 'nguồn lạ → theo bảng biên');
   assert.equal(chuanMucTieu({ giaTri: 150, donVi: 'pt' }).giaTri, 15, '% ≥ 100 → mặc định');
   assert.equal(chuanMucTieu({ giaTri: -5, donVi: 'dong' }).giaTri, 10000, 'đ âm → mặc định 10.000');
   assert.equal(chuanMucTieu({ giaTri: '20', donVi: 'pt' }).giaTri, 15, 'chuỗi → mặc định');
@@ -65,4 +67,21 @@ test('thiết lập đọc từ máy: giá trị lạ → mặc định; kiểm 
   assert.equal(loiMucLai(-1, 'dong'), 'Không được âm');
   assert.equal(loiMucLai(null, 'dong'), 'Không phải số');
   assert.equal(loiMucLai(250000, 'dong'), null);
+});
+
+test('TikTok theo bảng biên: "Cả 2" → 2 giá (Có QC / Không QC), làm tròn; thiếu vốn / thiếu phí; không đạt được → null', async () => {
+  const { giaCanDatTikTokTheoBien } = await import('../js/core/gia-can-dat.js');
+  const { BIEN_MAC_DINH, giaToiThieuTheoBien } = await import('../js/core/bien-loi-nhuan.js');
+  const phi = { gian: 'G', nganh: 'Tranh', thang: '2026-10', phi_vc: 2000, phi_xl: 3000, phi_san: 20, phi_qc: 6, aff_qc: 4, aff_noqc: 5 };
+  const mt = (kichBan, lamTron = 'len1000') => ({ bat: true, kichBan, lamTron, nguon: 'bang-bien' });
+  const d = { nganh: 'Tranh', gia_von: 20000, gia_ban: 40000 };
+  const r = giaCanDatTikTokTheoBien(d, 'G', [phi], '2026-11', mt('ca2'), BIEN_MAC_DINH);
+  assert.equal(r.trangThai, 'bien');
+  assert.deepEqual(Object.keys(r.gia), ['qc', 'khongqc']);
+  assert.equal(r.gia.qc, Math.ceil(giaToiThieuTheoBien(20000, phi, BIEN_MAC_DINH, 'qc') / 1000) * 1000);
+  assert.equal(r.gia.khongqc, Math.ceil(giaToiThieuTheoBien(20000, phi, BIEN_MAC_DINH, 'khongqc') / 1000) * 1000);
+  assert.deepEqual(Object.keys(giaCanDatTikTokTheoBien(d, 'G', [phi], '2026-11', mt('qc'), BIEN_MAC_DINH).gia), ['qc']);
+  assert.equal(giaCanDatTikTokTheoBien({ ...d, gia_von: null }, 'G', [phi], '2026-11', mt('ca2'), BIEN_MAC_DINH).trangThai, 'thieu-von');
+  assert.equal(giaCanDatTikTokTheoBien(d, 'Khác', [phi], '2026-11', mt('ca2'), BIEN_MAC_DINH).trangThai, 'thieu-phi');
+  assert.equal(giaCanDatTikTokTheoBien(d, 'G', [{ ...phi, phi_san: 95 }], '2026-11', mt('khongqc'), BIEN_MAC_DINH).gia.khongqc, null);
 });
