@@ -13,7 +13,8 @@ import { thangHienTai, hienThiThang, chuanHoaThang, thieuPhiQC, CANH_BAO_QC } fr
 import { docSo, dinhDangTien, dinhDangPhanTram } from '../core/so.js';
 import { layDanhSach, mauGian } from '../core/danh-muc.js';
 import { docBang } from '../excel/doc.js';
-import { giaCanDatTikTok, giaCanDatShopeeTaiGian, chuanMucTieu, loiMucLai, demDuoiGiaCanDat, MUC_LAI_MAC_DINH } from '../core/gia-can-dat.js';
+import { giaCanDatTikTok, giaCanDatShopeeTaiGian, giaCanDatTikTokTheoBien, kichBanCuaBien, chuanMucTieu, loiMucLai, demDuoiGiaCanDat, MUC_LAI_MAC_DINH } from '../core/gia-can-dat.js';
+import { khoiBien, bienDangDung } from './khoi-bien.js';
 
 const KHOA_NHAP_CU = 'bggl.loinhuan.v1'; // bản nháp chung cả máy (trước khi có bảng riêng từng người)
 const khoaNhap = (nguoi, nenTang) => `bggl.loinhuan.v2:${nguoi || '_'}:${nenTang}`; // nháp riêng theo người + sàn
@@ -303,7 +304,11 @@ const NEN_TANG = {
 const nt = () => NEN_TANG[st.nenTang];
 /** Thiết lập giá cần đạt của sàn đang xem. */
 const mtNay = () => st.mucTieu[st.nenTang];
-const giaCanDatDong = (d, g, dsPhi) => nt().giaCanDat(d, g, dsPhi, thangNay(), mtNay());
+/** TikTok + nguồn "Theo bảng biên": lãi mong muốn lấy từ khối "Biên lợi nhuận phải đạt" theo mức giá. */
+const dungBien = () => st.nenTang === 'tiktok' && mtNay().nguon === 'bang-bien';
+const giaCanDatDong = (d, g, dsPhi) => (dungBien()
+  ? giaCanDatTikTokTheoBien(d, g, dsPhi, thangNay(), mtNay(), bienDangDung())
+  : nt().giaCanDat(d, g, dsPhi, thangNay(), mtNay()));
 
 const tatCaGian = () => nt().gians();
 const dsNganh = () => layDanhSach(kho.duLieu().DANH_MUC, nt().loaiNganh); // ngành theo sàn đang xem
@@ -337,7 +342,13 @@ function ve() {
 
   const the = h('div', { class: 'the' }, veDau(), veDieuKhien(gians));
   ganKeoTha(the, napFile);
-  thayNoiDung(goc, veChonNenTang(), the, st.ds.length ? [veTongKet(gians, dsPhi), veBang(gians, dsPhi)] : veTrong());
+  const than = st.ds.length ? [veTongKet(gians, dsPhi), veBang(gians, dsPhi)] : veTrong();
+  if (st.nenTang !== 'tiktok') { thayNoiDung(goc, veChonNenTang(), the, than); return; }
+  // TikTok: khối "Biên lợi nhuận phải đạt" bên phải, dính khi cuộn (điện thoại: xuống dưới khối đầu)
+  thayNoiDung(goc, veChonNenTang(), h('div', { class: 'bo-cuc-bien' },
+    h('div', { class: 'vung-dau' }, the),
+    khoiBien(() => { if (mtNay().bat && dungBien()) veLai(); }),
+    h('div', { class: 'vung-than' }, than)));
 }
 
 function veChonNenTang() {
@@ -511,9 +522,12 @@ function veGiaCanDat() {
     'aria-label': `Lãi mong muốn (${ten})`, 'data-o': `gcd:${st.nenTang}:lai`,
     khiLuu: (so) => doiMucTieu({ giaTri: so }),
   });
+  const theoBien = dungBien();
   return h('div', { class: 'hang hang-dk hang-gia-can-dat' }, bat,
-    h('label', { class: 'nhan-ngang' }, 'Lãi mong muốn ', oLai),
-    chon(mt.donVi, [['pt', '% giá bán'], ['dong', 'đ / đơn']], 'Đơn vị lãi', (v) => doiMucTieu({ donVi: v, giaTri: MUC_LAI_MAC_DINH[v] })),
+    st.nenTang === 'tiktok' ? h('label', { class: 'nhan-ngang' }, 'Lãi mong muốn ',
+      chon(mt.nguon, [['bang-bien', 'Theo bảng biên lợi nhuận'], ['tu-nhap', 'Tự nhập']], 'Nguồn lãi mong muốn', (v) => doiMucTieu({ nguon: v }))) : null,
+    theoBien ? null : h('label', { class: 'nhan-ngang' }, st.nenTang === 'tiktok' ? '' : 'Lãi mong muốn ', oLai),
+    theoBien ? null : chon(mt.donVi, [['pt', '% giá bán'], ['dong', 'đ / đơn']], 'Đơn vị lãi', (v) => doiMucTieu({ donVi: v, giaTri: MUC_LAI_MAC_DINH[v] })),
     nt().coKichBan ? chon(mt.kichBan, [['ca2', 'Cả 2 kịch bản (an toàn)'], ['qc', 'Có QC'], ['khongqc', 'Không QC']], 'Kịch bản QC', (v) => doiMucTieu({ kichBan: v })) : null,
     chon(mt.lamTron, [['len1000', 'Làm tròn lên 1.000'], ['duoi9000', 'Đuôi 9.000'], ['khong', 'Không làm tròn']], 'Làm tròn', (v) => doiMucTieu({ lamTron: v })));
 }
@@ -530,7 +544,7 @@ function veTrong() {
 
 function veTongKet(gians, dsPhi) {
   const t = nt().tongKet(st.ds, gians, dsPhi, thangNay());
-  const duoi = mtNay().bat ? demDuoiGiaCanDat(st.ds, gians, (d, g) => giaCanDatDong(d, g, dsPhi)) : null;
+  const duoi = mtNay().bat && !dungBien() ? demDuoiGiaCanDat(st.ds, gians, (d, g) => giaCanDatDong(d, g, dsPhi)) : null;
   const chanGCD = (g) => (duoi ? h('div', { class: 'o-tong-chan' }, duoi[g] ? h('span', { class: 'chu-lo' }, `🎯 ${duoi[g]} dòng dưới giá cần đạt`) : h('span', null, '🎯 Đều đạt giá cần đạt')) : null);
   const tatGian = tatCaGian();
   return h('div', { class: 'luoi-tong-ket' },
@@ -682,13 +696,22 @@ function veDong(i, gians, dsPhi) {
 /** "15% giá bán · cả 2 kịch bản · làm tròn lên 1.000" */
 function moTaMucTieu() {
   const mt = mtNay();
-  return [mt.donVi === 'pt' ? `Lãi ${dinhDangPhanTram(mt.giaTri / 100)} giá bán` : `Lãi ${dinhDangTien(mt.giaTri)} đ / đơn`,
+  return [dungBien() ? 'Lãi theo bảng Biên lợi nhuận phải đạt (theo mức giá)' : mt.donVi === 'pt' ? `Lãi ${dinhDangPhanTram(mt.giaTri / 100)} giá bán` : `Lãi ${dinhDangTien(mt.giaTri)} đ / đơn`,
     nt().coKichBan ? { ca2: 'cả 2 kịch bản QC', qc: 'có QC', khongqc: 'không QC' }[mt.kichBan] : null,
     { len1000: 'làm tròn lên 1.000', duoi9000: 'đuôi 9.000', khong: 'không làm tròn' }[mt.lamTron]].filter(Boolean).join(' · ');
 }
 
+const TEN_KB = { qc: 'Có QC', khongqc: 'Không QC' };
+
 function oGiaCanDat(d, g, dsPhi) {
   const r = giaCanDatDong(d, g, dsPhi);
+  // Theo bảng biên: chỉ con số giá (không ✓ đạt / thiếu). "Cả 2" → 2 dòng Có QC / Không QC. Không đạt được → "—".
+  if (r.trangThai === 'bien') {
+    const kbs = Object.keys(r.gia);
+    return h('td', { class: 'so o-gcd o-gcd-bien', title: moTaMucTieu() }, kbs.map((kb) => h('div', { class: 'dong-gcd' },
+      kbs.length > 1 ? h('small', null, `${TEN_KB[kb]} `) : null,
+      h('span', { class: 'gia-gcd', title: r.gia[kb] === null ? 'Tổng phí % + biên % ≥ 100% ở mọi mức giá' : null }, r.gia[kb] === null ? '—' : dinhDangTien(r.gia[kb])))));
+  }
   if (r.trangThai === 'thieu-von') return h('td', { class: 'so o-gcd chu-nhat', title: 'Chưa có giá vốn' }, '—');
   if (r.trangThai === 'thieu-phi') return h('td', { class: 'so o-gcd chu-nhat', title: `Chưa có bộ phí ${d.nganh} cho gian này` }, 'chưa có phí');
   if (r.trangThai === 'khong-dat') return h('td', { class: 'so o-gcd chu-lo', title: 'Tổng phí % + lãi % ≥ 100%: không giá nào đạt được' }, 'không đạt được');
@@ -749,7 +772,15 @@ function xuatExcel(gians) {
   const X = globalThis.XLSX;
   const n = nt();
   const mang = n.bangXuat(st.ds, gians, n.dsPhi(), thangNay());
-  if (mtNay().bat) {
+  if (mtNay().bat && dungBien()) {
+    // theo bảng biên: mỗi gian 1 cột / kịch bản (Có QC, Không QC)
+    const kbs = kichBanCuaBien(mtNay());
+    mang[0].push(...gians.flatMap((g) => kbs.map((kb) => `${g} - Giá cần đạt (${TEN_KB[kb]})`)));
+    st.ds.forEach((d, i) => mang[i + 1].push(...gians.flatMap((g) => {
+      const r = giaCanDatDong(d, g, n.dsPhi());
+      return kbs.map((kb) => (r.trangThai === 'bien' && r.gia[kb] !== null ? r.gia[kb] : ''));
+    })));
+  } else if (mtNay().bat) {
     // thêm cột giá cần đạt ở cuối (5 cột đầu vẫn nhập lại được)
     mang[0].push(...gians.map((g) => `${g} - Giá cần đạt`));
     st.ds.forEach((d, i) => mang[i + 1].push(...gians.map((g) => { const r = giaCanDatDong(d, g, n.dsPhi()); return r.trangThai === 'ok' ? r.gia : ''; })));

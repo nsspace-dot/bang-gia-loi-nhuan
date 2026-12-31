@@ -327,3 +327,22 @@ test('ctv: chỉ XEM bảng phí 2 sàn + gian / ngành; không giá vốn / cam
   // admin không thấy bảng của ctv
   assert.deepEqual(g.post({ action: 'dsBangTinhCuaToi', token: ad, san: 'tiktok' }).duLieu, []);
 });
+
+test('BIEN_LOI_NHUAN (2.6.0): admin + tiktok sửa được; ctv chỉ xem; shopee không xem, không sửa', () => {
+  const { g, ad, sp, tt } = moiTruongDayDu();
+  assert.equal(g.post({ action: 'themTaiKhoan', token: ad, ten: 'ctv-bien', matKhau: 'ctv-12345', vaiTro: 'ctv' }).ok, true);
+  const ctv = g.dangNhap('ctv-bien', 'ctv-12345');
+  const muc = [{ thu_tu: 1, den: 50000, khong_qc: 22.5, co_qc: 22.5 }, { thu_tu: 2, den: null, khong_qc: 15.5, co_qc: 15.5 }];
+  const r = g.post({ action: 'upsert', token: tt, sheet: 'BIEN_LOI_NHUAN', banGhi: muc });
+  assert.equal(r.ok, true, r.loi);
+  assert.equal(g.post({ action: 'upsert', token: ad, sheet: 'BIEN_LOI_NHUAN', banGhi: [{ thu_tu: 3, den: null, khong_qc: 10, co_qc: 12 }] }).ok, true);
+  assert.equal(g.post({ action: 'xoa', token: tt, sheet: 'BIEN_LOI_NHUAN', khoa: [{ thu_tu: 3 }] }).ok, true);
+  const docTt = g.post({ action: 'docTatCa', token: tt }).duLieu.BIEN_LOI_NHUAN;
+  assert.deepEqual(docTt.map((b) => [b.thu_tu, b.den, b.khong_qc, b.co_qc]), [[1, 50000, 22.5, 22.5], [2, null, 15.5, 15.5]]);
+  assert.equal(g.post({ action: 'docTatCa', token: ctv }).duLieu.BIEN_LOI_NHUAN.length, 2, 'ctv xem được');
+  assert.deepEqual(g.post({ action: 'docTatCa', token: sp }).duLieu.BIEN_LOI_NHUAN, [], 'shopee không xem');
+  tuChoi(g, ctv, { action: 'upsert', sheet: 'BIEN_LOI_NHUAN', banGhi: [{ thu_tu: 1, den: 1, khong_qc: 1, co_qc: 1 }] }, 'ctv sửa biên');
+  tuChoi(g, sp, { action: 'upsert', sheet: 'BIEN_LOI_NHUAN', banGhi: [{ thu_tu: 1, den: 1, khong_qc: 1, co_qc: 1 }] }, 'shopee sửa biên');
+  tuChoi(g, ctv, { action: 'xoa', sheet: 'BIEN_LOI_NHUAN', khoa: [{ thu_tu: 1 }] }, 'ctv xóa biên');
+  assert.ok(g.duLieuSheet('LICH_SU').some((d) => d[2] === 'BIEN_LOI_NHUAN'), 'có ghi lịch sử');
+});

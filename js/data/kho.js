@@ -16,9 +16,10 @@ const KHOA_SHEET = {
   NOI_SKU: ['sku_id'],
   CAMPAIGN: ['id'],
   BANG_TINH: ['id'],
+  BIEN_LOI_NHUAN: ['thu_tu'],
 };
 
-const rong = () => ({ DANH_MUC: [], BANG_PHI: [], BANG_PHI_SHOPEE: [], GIA_VON: [], NOI_SKU: [], CAMPAIGN: [], BANG_TINH: [] });
+const rong = () => ({ DANH_MUC: [], BANG_PHI: [], BANG_PHI_SHOPEE: [], GIA_VON: [], NOI_SKU: [], CAMPAIGN: [], BANG_TINH: [], BIEN_LOI_NHUAN: [] });
 
 const trangThai = {
   duLieu: rong(),
@@ -61,7 +62,7 @@ export const coQuyenGhi = () => vaiTro() === 'admin';
 // Giống QUYEN_GHI trong Code.gs: vai trò không phải admin chỉ sửa bảng phí + danh mục gian của nền tảng mình.
 const QUYEN_GHI = {
   shopee: { sheet: ['BANG_PHI_SHOPEE'], danhMuc: ['GIAN_SHOPEE', 'NGANH_SHOPEE'] },
-  tiktok: { sheet: ['BANG_PHI'], danhMuc: ['GIAN', 'NGANH'] },
+  tiktok: { sheet: ['BANG_PHI', 'BIEN_LOI_NHUAN'], danhMuc: ['GIAN', 'NGANH'] },
 };
 /** Được sửa bảng phí (Lưu, Xóa bộ phí tháng, Nhập Excel, thêm / bớt gian) của nền tảng 'shopee' | 'tiktok'? */
 export const coQuyenSuaPhi = (nenTang) => vaiTro() === 'admin' || vaiTro() === nenTang;

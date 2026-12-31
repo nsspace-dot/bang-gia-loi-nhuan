@@ -4,9 +4,13 @@
 import { giaCanDat, giaCanDatShopee } from './cong-thuc.js';
 import { chonBoPhi } from './phi.js';
 import { lamTronTheoKieu } from './lam-tron.js';
+import { giaToiThieuTheoBien } from './bien-loi-nhuan.js';
 
-/** Thiết lập mặc định của 1 sàn. donVi: 'pt' (% giá bán) | 'dong' (đ / đơn). kichBan chỉ dùng cho TikTok. */
-export const MUC_TIEU_MAC_DINH = { bat: false, giaTri: 15, donVi: 'pt', kichBan: 'ca2', lamTron: 'len1000' };
+/**
+ * Thiết lập mặc định của 1 sàn. donVi: 'pt' (% giá bán) | 'dong' (đ / đơn). kichBan chỉ dùng cho TikTok.
+ * nguon (chỉ TikTok): 'bang-bien' = lãi mong muốn lấy từ bảng "Biên lợi nhuận phải đạt" theo mức giá | 'tu-nhap'.
+ */
+export const MUC_TIEU_MAC_DINH = { bat: false, giaTri: 15, donVi: 'pt', kichBan: 'ca2', lamTron: 'len1000', nguon: 'bang-bien' };
 /** Mức lãi mặc định theo đơn vị: 15% giá bán, hoặc 10.000 đ / đơn. */
 export const MUC_LAI_MAC_DINH = { pt: 15, dong: 10000 };
 
@@ -18,6 +22,7 @@ export function chuanMucTieu(x) {
   if (['pt', 'dong'].includes(x.donVi)) m.donVi = x.donVi;
   if (['qc', 'khongqc', 'ca2'].includes(x.kichBan)) m.kichBan = x.kichBan;
   if (['len1000', 'duoi9000', 'khong'].includes(x.lamTron)) m.lamTron = x.lamTron;
+  if (['bang-bien', 'tu-nhap'].includes(x.nguon)) m.nguon = x.nguon;
   const g = typeof x.giaTri === 'number' ? x.giaTri : NaN;
   m.giaTri = loiMucLai(g, m.donVi) ? MUC_LAI_MAC_DINH[m.donVi] : g;
   return m;
@@ -51,6 +56,24 @@ export function giaCanDatTikTok(dong, gian, dsPhi, thang, mt) {
   const phi = chonBoPhi(dsPhi, gian, dong.nganh, thang);
   return ketQua(dong, phi, (p) => giaCanDat(dong.gia_von, p, { kichBan: mt.kichBan, ...tuyChonLai(mt) }), mt);
 }
+
+/**
+ * TikTok, lãi mong muốn theo bảng biên (biên phụ thuộc mức giá → dò từng mức, xem bien-loi-nhuan.js).
+ * Có QC dùng phí có QC + % cột CÓ QC; Không QC dùng phí không QC + % cột KHÔNG QC. "Cả 2" → tính cả hai.
+ * @returns {{trangThai:'thieu-von'|'thieu-phi'|'bien', gia?:{qc?:number|null, khongqc?:number|null}}}
+ *   gia.x = null khi không mức nào đạt được (mẫu số ≤ 0) → hiện "—". Đã làm tròn theo mt.lamTron.
+ */
+export function giaCanDatTikTokTheoBien(dong, gian, dsPhi, thang, mt, bien) {
+  if (!Number.isFinite(dong.gia_von)) return { trangThai: 'thieu-von' };
+  const phi = chonBoPhi(dsPhi, gian, dong.nganh, thang);
+  if (!phi) return { trangThai: 'thieu-phi' };
+  const gia = {};
+  for (const kb of kichBanCuaBien(mt)) gia[kb] = lamTronTheoKieu(giaToiThieuTheoBien(dong.gia_von, phi, bien, kb), mt.lamTron);
+  return { trangThai: 'bien', gia };
+}
+
+/** Các kịch bản hiện ở cột Giá cần đạt khi dùng bảng biên. */
+export const kichBanCuaBien = (mt) => (mt.kichBan === 'ca2' ? ['qc', 'khongqc'] : [mt.kichBan]);
 
 export function giaCanDatShopeeTaiGian(dong, gian, dsPhi, thang, mt) {
   const phi = chonBoPhi(dsPhi, gian, dong.nganh, thang);
